@@ -15,7 +15,6 @@
       --surface: #07080B;
       --border: #181B24;
       --cyan: #00F0FF;
-      --cyan-glow: rgba(0, 240, 255, 0.45);
       --blue: #2979FF;
       --green: #00FF88;
       --green-glow: rgba(0, 255, 136, 0.4);
@@ -39,7 +38,7 @@
 
     /* Top OLED Header */
     .top-bar {
-      display: flex; justify-content: space-between; align-items: center;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
       padding: 8px 14px; background: var(--surface);
       border: 1px solid var(--border); border-radius: 14px; font-size: 11px;
     }
@@ -47,6 +46,16 @@
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 10px var(--amber); }
     .dot.live { background: var(--green); box-shadow: 0 0 12px var(--green); }
     .dot.err { background: var(--red); box-shadow: 0 0 10px var(--red); }
+
+    .nav-tabs { display: flex; gap: 4px; background: #000000; padding: 3px; border-radius: 10px; border: 1px solid var(--border); }
+    .tab-btn {
+      background: transparent; color: var(--muted); border: none; padding: 5px 12px;
+      border-radius: 7px; font-size: 11px; font-weight: 800; cursor: pointer; letter-spacing: 0.5px;
+    }
+    .tab-btn.active {
+      background: rgba(0, 240, 255, 0.14); color: var(--cyan); box-shadow: 0 0 12px rgba(0, 240, 255, 0.2);
+    }
+
     .top-btns { display: flex; gap: 6px; }
     .chip-btn {
       background: #000000; color: var(--text); border: 1px solid var(--border);
@@ -57,9 +66,13 @@
       color: var(--cyan); box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
     }
 
+    /* Views */
+    .view-section { display: none; flex: 1; }
+    .view-section.active { display: grid; }
+
     /* Adaptive Grid */
     .cockpit {
-      display: grid; grid-template-columns: 1fr; gap: 12px; flex: 1;
+      grid-template-columns: 1fr; gap: 12px;
     }
     @media (min-width: 700px) {
       .cockpit { grid-template-columns: 1.15fr 1fr; }
@@ -214,11 +227,11 @@
     .heating-glow { border-color: var(--amber); box-shadow: inset 0 0 18px rgba(255, 171, 0, 0.18); }
 
     /* Command Deck */
-    .cmd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .cmd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
     .cmd-btn {
       background: #000000; color: var(--text); border: 1px solid var(--border);
-      border-radius: 12px; height: 44px; font-size: 12px; font-weight: 700;
-      cursor: pointer; transition: 0.15s; display: flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: 12px; min-height: 44px; font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: 0.15s; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 8px;
     }
     .cmd-btn.active {
       background: rgba(0, 240, 255, 0.14); border-color: var(--cyan);
@@ -229,6 +242,35 @@
       box-shadow: 0 0 14px rgba(255, 171, 0, 0.25);
     }
     .cmd-btn:active { transform: scale(0.97); }
+
+    /* Page 2: TPMS & Diagnostics */
+    .tpms-diagram {
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
+      background: #000000; border: 1px solid var(--border); border-radius: 18px; padding: 16px; margin-top: 10px;
+    }
+    .tire-col { display: flex; flex-direction: column; gap: 28px; }
+    .tire-pod {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; text-align: center;
+    }
+    .tire-pod.low { border-color: var(--amber); box-shadow: 0 0 14px rgba(255, 171, 0, 0.2); }
+    .tire-pod small { display: block; font-size: 9px; font-weight: 800; color: var(--muted); }
+    .tire-pod strong { font-family: 'Rajdhani', sans-serif; font-size: 24px; font-weight: 700; color: var(--cyan); }
+    .tire-pod.low strong { color: var(--amber); }
+
+    .closure-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .c-pill {
+      font-size: 10px; font-weight: 800; padding: 4px 10px; border-radius: 999px;
+      background: #000000; border: 1px solid var(--border); color: var(--muted);
+    }
+    .c-pill.ok { border-color: rgba(0, 255, 136, 0.35); color: var(--green); }
+    .c-pill.open { border-color: var(--amber); color: var(--amber); background: rgba(255, 171, 0, 0.12); }
+
+    .slider-row {
+      display: flex; align-items: center; gap: 10px; margin-top: 10px;
+      background: #000000; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px;
+    }
+    .slider-row input[type="range"] { flex: 1; accent-color: var(--cyan); }
 
     /* Modal */
     .modal-bg {
@@ -252,13 +294,21 @@
       <span class="dot" id="connDot"></span>
       <span id="connText">DEMO • SAILOR LR RWD</span>
     </div>
+
+    <div class="nav-tabs">
+      <button class="tab-btn active" id="tabCockpit" onclick="switchTab('cockpit')">COCKPIT</button>
+      <button class="tab-btn" id="tabSystems" onclick="switchTab('systems')">SYSTEMS &amp; CONTROLS</button>
+    </div>
+
     <div class="top-btns">
+      <button id="fullBtn" class="chip-btn" onclick="toggleFullScreen()">⛶ FULL</button>
       <button id="modeBtn" class="chip-btn active" onclick="toggleMode()">DEMO</button>
       <button class="chip-btn" onclick="openSettings()">⚙️ API</button>
     </div>
   </div>
 
-  <div class="cockpit">
+  <!-- PAGE 1: COCKPIT VIEW -->
+  <div id="viewCockpit" class="view-section cockpit active">
     <!-- LEFT PANE -->
     <div class="oled-card">
       <div class="viz-header">
@@ -286,9 +336,7 @@
               </feMerge>
             </filter>
           </defs>
-          <!-- Background Track Arc -->
           <path d="M 25 140 A 98 98 0 1 1 215 140" fill="none" stroke="#161922" stroke-width="10" stroke-linecap="round"/>
-          <!-- Active Power / Regen Arc -->
           <path id="powerArc" d="M 25 140 A 98 98 0 1 1 215 140" fill="none" stroke="#00F0FF" stroke-width="10" stroke-linecap="round"
                 stroke-dasharray="330" stroke-dashoffset="240" filter="url(#neonGlow)" style="transition: stroke-dashoffset 0.25s ease, stroke 0.25s ease;"/>
         </svg>
@@ -375,9 +423,9 @@
         </div>
       </div>
 
-      <div class="oled-card" style="padding: 15px; flex: 1;">
+      <div class="oled-card" style="padding: 15px; flex: 1; justify-content: flex-start;">
         <div style="display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-size: 10px; font-weight: 800; color: var(--muted); letter-spacing: 0.8px;">PRECONDITION &amp; FLEET COMMANDS</span>
+          <span style="font-size: 10px; font-weight: 800; color: var(--muted); letter-spacing: 0.8px;">QUICK COMMANDS</span>
           <span style="font-size: 10px; color: var(--cyan); font-weight: 800;">UNLOCKED</span>
         </div>
         <div class="cmd-grid">
@@ -389,6 +437,113 @@
           <button class="cmd-btn" onclick="sendCommand('command/charge_port_door_open', {}, this, 'Port Open')">🔌 Charge Port</button>
           <button class="cmd-btn" onclick="sendCommand('command/flash_lights', {}, this, 'Flashed')">💡 Flash Matrix</button>
           <button class="cmd-btn" onclick="sendCommand('command/remote_boombox', { sound: 0 }, this, 'Boombox!')">🔊 Boombox</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 2: SYSTEMS, TPMS & EXTENDED CONTROLS -->
+  <div id="viewSystems" class="view-section cockpit">
+    <!-- LEFT PANE: TPMS & CLOSURES -->
+    <div class="oled-card" style="justify-content: flex-start;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: 0.8px;">TIRE PRESSURES (18" AERO) &amp; CLOSURES</span>
+        <span style="font-size: 10px; color: var(--cyan); font-weight: 800;">COLD TARGET 42 PSI</span>
+      </div>
+
+      <div class="tpms-diagram">
+        <div class="tire-col">
+          <div class="tire-pod" id="podFL"><small>FRONT LEFT</small><strong id="tpmsFL">41.5</strong><small>PSI</small></div>
+          <div class="tire-pod" id="podRL"><small>REAR LEFT</small><strong id="tpmsRL">41.0</strong><small>PSI</small></div>
+        </div>
+
+        <svg width="78" height="150" viewBox="0 0 100 180" fill="none">
+          <rect x="16" y="10" width="68" height="160" rx="24" fill="#111520" stroke="#334155" stroke-width="2"/>
+          <path d="M24 46 C24 34, 76 34, 76 46 L72 136 C72 146, 28 146, 28 136 Z" fill="#000000" stroke="#1E293B" stroke-width="1.5"/>
+          <line x1="25" y1="84" x2="75" y2="84" stroke="#334155" stroke-width="2.5"/>
+        </svg>
+
+        <div class="tire-col">
+          <div class="tire-pod" id="podFR"><small>FRONT RIGHT</small><strong id="tpmsFR">42.0</strong><small>PSI</small></div>
+          <div class="tire-pod" id="podRR"><small>REAR RIGHT</small><strong id="tpmsRR">41.5</strong><small>PSI</small></div>
+        </div>
+      </div>
+
+      <div class="closure-pills" id="closurePills">
+        <span class="c-pill ok" id="pillLock">🔒 Locked</span>
+        <span class="c-pill" id="pillSentry">👁️ Sentry Off</span>
+        <span class="c-pill ok" id="pillDoors">Doors Closed</span>
+        <span class="c-pill ok" id="pillTrunks">Frunk/Trunk Closed</span>
+      </div>
+
+      <div class="telemetry-strip" style="margin-top: 12px;">
+        <div class="tele-box">
+          <small>ODOMETER</small>
+          <strong id="odoVal">207,412</strong>
+          <span>Miles</span>
+        </div>
+        <div class="tele-box">
+          <small>USABLE / BUFFER</small>
+          <strong id="usableSocVal">78% / 0%</strong>
+          <span>Cold Lock</span>
+        </div>
+        <div class="tele-box">
+          <small>FIRMWARE</small>
+          <strong id="fwVal" style="font-size: 16px;">2026.44</strong>
+          <span id="headingVal">Heading N</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANE: CHARGING & COMFORT CONTROLS -->
+    <div class="right-col">
+      <div class="oled-card" style="padding: 15px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-size: 10px; font-weight: 800; color: var(--muted); letter-spacing: 0.8px;">CHARGING &amp; NEMA 10-30 TELEMETRY</span>
+          <span style="font-size: 11px; color: var(--green); font-weight: 800;" id="addedKwhVal">+0.0 kWh ADDED</span>
+        </div>
+
+        <div class="telemetry-strip" style="margin-top: 10px;">
+          <div class="tele-box">
+            <small>VOLTAGE</small>
+            <strong id="voltsVal">241 V</strong>
+            <span>Line Supply</span>
+          </div>
+          <div class="tele-box">
+            <small>CURRENT</small>
+            <strong id="ampsVal">0 / 24 A</strong>
+            <span>Actual / Limit</span>
+          </div>
+          <div class="tele-box">
+            <small>SCHEDULE</small>
+            <strong id="schedVal" style="font-size: 16px;">Optiwatt</strong>
+            <span>ComEd Hourly</span>
+          </div>
+        </div>
+
+        <div class="slider-row">
+          <span style="font-size: 11px; font-weight: 800; color: var(--muted);">LIMIT</span>
+          <input type="range" id="limitSlider" min="50" max="100" step="5" value="80" oninput="document.getElementById('sliderLabel').textContent = this.value + '%'">
+          <strong class="font-tech" id="sliderLabel" style="font-size: 18px; color: var(--cyan); width: 42px;">80%</strong>
+          <button class="chip-btn active" onclick="applyChargeLimit(this)">SET</button>
+        </div>
+      </div>
+
+      <div class="oled-card" style="padding: 15px; flex: 1; justify-content: flex-start;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-size: 10px; font-weight: 800; color: var(--muted); letter-spacing: 0.8px;">EXTENDED FLEET &amp; COMFORT CONTROLS</span>
+          <span style="font-size: 10px; color: var(--cyan); font-weight: 800;">TESSIE API</span>
+        </div>
+        <div class="cmd-grid">
+          <button class="cmd-btn warn" id="btnSeatFL" onclick="cycleSeatHeater(0, this)">🔥 Driver Seat: Off</button>
+          <button class="cmd-btn warn" id="btnSeatFR" onclick="cycleSeatHeater(1, this)">🔥 Pass Seat: Off</button>
+          <button class="cmd-btn" id="btnLock" onclick="toggleLock(this)">🔒 Lock / Unlock</button>
+          <button class="cmd-btn" id="btnSentry" onclick="toggleSentry(this)">👁️ Sentry Mode</button>
+          <button class="cmd-btn" onclick="sendCommand('command/charge_start', {}, this, 'Started')">⚡ Start Charge</button>
+          <button class="cmd-btn" onclick="sendCommand('command/charge_stop', {}, this, 'Stopped')">🛑 Stop Charge</button>
+          <button class="cmd-btn" onclick="sendCommand('command/actuate_trunk', { which_trunk: 'rear' }, this, 'Trunk Popped')">📦 Rear Trunk</button>
+          <button class="cmd-btn" onclick="sendCommand('command/window_control', { command: 'close', lat: 0, lon: 0 }, this, 'Closed')">⬆️ Close Windows</button>
+          <button class="cmd-btn" onclick="openCarMap()" style="grid-column: span 2;">📍 Open Sailor's Live GPS Pin in Google Maps</button>
         </div>
       </div>
     </div>
@@ -423,9 +578,44 @@
     let isLiveMode = Boolean(apiToken && vehicleVin);
     let climateActive = false;
     let defrostActive = false;
+    let isLocked = true;
+    let sentryActive = false;
+    let seatLevels = { 0: 0, 1: 0 };
+    let carLat = 41.4914;
+    let carLon = -87.6742;
     let apModes = ['FSD v14 LITE', 'EAP AUTOSTEER', 'MANUAL'];
     let apIndex = 0;
     let pollTimer = null;
+
+    function switchTab(tab) {
+      document.getElementById('viewCockpit').classList.toggle('active', tab === 'cockpit');
+      document.getElementById('viewSystems').classList.toggle('active', tab === 'systems');
+      document.getElementById('tabCockpit').classList.toggle('active', tab === 'cockpit');
+      document.getElementById('tabSystems').classList.toggle('active', tab === 'systems');
+    }
+
+    function toggleFullScreen() {
+      const btn = document.getElementById('fullBtn');
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().then(() => {
+          btn.classList.add('active');
+          btn.textContent = '✕ EXIT';
+        }).catch(() => {});
+      } else {
+        document.exitFullscreen().then(() => {
+          btn.classList.remove('active');
+          btn.textContent = '⛶ FULL';
+        }).catch(() => {});
+      }
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      const btn = document.getElementById('fullBtn');
+      if (!document.fullscreenElement) {
+        btn.classList.remove('active');
+        btn.textContent = '⛶ FULL';
+      }
+    });
 
     function cycleApVisual() {
       apIndex = (apIndex + 1) % apModes.length;
@@ -491,6 +681,18 @@
     }
 
     function cToF(c) { return typeof c === 'number' ? Math.round((c * 9) / 5 + 32) : '--'; }
+    function barToPsi(bar) { return typeof bar === 'number' && bar > 0 ? (bar * 14.5038).toFixed(1) : '--'; }
+    function degToCompass(deg) {
+      if (typeof deg !== 'number') return 'N';
+      const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+      return dirs[Math.round(deg / 45) % 8];
+    }
+
+    function setTirePod(podId, valId, barVal) {
+      const psi = barToPsi(barVal);
+      document.getElementById(valId).textContent = psi;
+      document.getElementById(podId).classList.toggle('low', psi !== '--' && parseFloat(psi) < 39.0);
+    }
 
     async function fetchTessieState() {
       const dot = document.getElementById('connDot');
@@ -508,6 +710,10 @@
         const drive = data.drive_state || {};
         const charge = data.charge_state || {};
         const climate = data.climate_state || {};
+        const vState = data.vehicle_state || {};
+
+        if (typeof drive.latitude === 'number') carLat = drive.latitude;
+        if (typeof drive.longitude === 'number') carLon = drive.longitude;
 
         const speed = drive.speed || 0;
         const shift = drive.shift_state || 'P';
@@ -529,10 +735,13 @@
         }
 
         const soc = charge.battery_level ?? 0;
+        const usableSoc = charge.usable_battery_level ?? soc;
+        const lockedBuffer = Math.max(0, soc - usableSoc);
         document.getElementById('socVal').textContent = `${soc}%`;
         document.getElementById('rangeVal').textContent = `${charge.est_battery_range ? Math.round(charge.est_battery_range) : '--'} mi`;
         document.getElementById('limitPill').textContent = `LIMIT ${charge.charge_limit_soc ?? '--'}%`;
         document.getElementById('socFill').style.width = `${soc}%`;
+        document.getElementById('usableSocVal').textContent = `${usableSoc}% / ${lockedBuffer}%`;
 
         const heaterOn = Boolean(charge.battery_heater_on);
         document.getElementById('heaterState').textContent = heaterOn ? 'Heating' : 'Nominal';
@@ -547,8 +756,57 @@
         document.getElementById('chargeRate').textContent = charge.charging_state === 'Charging' ? `${charge.charger_power || 0} kW` : (charge.charging_state || 'Idle');
         document.getElementById('chargeState').textContent = charge.charging_state === 'Charging' ? `${charge.minutes_to_full_charge || 0}m left` : 'Unplugged';
 
+        // Page 2 Telemetry Updates
+        setTirePod('podFL', 'tpmsFL', vState.tpms_pressure_fl);
+        setTirePod('podFR', 'tpmsFR', vState.tpms_pressure_fr);
+        setTirePod('podRL', 'tpmsRL', vState.tpms_pressure_rl);
+        setTirePod('podRR', 'tpmsRR', vState.tpms_pressure_rr);
+
+        isLocked = Boolean(vState.locked);
+        sentryActive = Boolean(vState.sentry_mode);
+        const lockPill = document.getElementById('pillLock');
+        lockPill.textContent = isLocked ? '🔒 Locked' : '🔓 Unlocked';
+        lockPill.className = isLocked ? 'c-pill ok' : 'c-pill open';
+
+        const sentryPill = document.getElementById('pillSentry');
+        sentryPill.textContent = sentryActive ? '👁️ Sentry Armed' : '👁️ Sentry Off';
+        sentryPill.className = sentryActive ? 'c-pill ok' : 'c-pill';
+
+        const anyDoorOpen = Boolean(vState.df || vState.dr || vState.pf || vState.pr);
+        const doorsPill = document.getElementById('pillDoors');
+        doorsPill.textContent = anyDoorOpen ? '⚠️ Door Open' : 'Doors Closed';
+        doorsPill.className = anyDoorOpen ? 'c-pill open' : 'c-pill ok';
+
+        const anyTrunkOpen = Boolean(vState.ft || vState.rt);
+        const trunksPill = document.getElementById('pillTrunks');
+        trunksPill.textContent = anyTrunkOpen ? '⚠️ Trunk/Frunk Open' : 'Frunk/Trunk Closed';
+        trunksPill.className = anyTrunkOpen ? 'c-pill open' : 'c-pill ok';
+
+        if (typeof vState.odometer === 'number') {
+          document.getElementById('odoVal').textContent = Math.round(vState.odometer).toLocaleString();
+        }
+        if (vState.car_version) {
+          document.getElementById('fwVal').textContent = vState.car_version.split(' ')[0];
+        }
+        document.getElementById('headingVal').textContent = `Heading ${degToCompass(drive.heading)}`;
+
+        document.getElementById('voltsVal').textContent = `${charge.charger_voltage || 0} V`;
+        document.getElementById('ampsVal').textContent = `${charge.charger_actual_current || 0} / ${charge.charge_current_request || 24} A`;
+        document.getElementById('addedKwhVal').textContent = `+${(charge.charge_energy_added || 0).toFixed(1)} kWh ADDED`;
+
+        seatLevels[0] = climate.seat_heater_left || 0;
+        seatLevels[1] = climate.seat_heater_right || 0;
+        const labels = ['Off', 'Low', 'Med', 'High'];
+        const btnFL = document.getElementById('btnSeatFL');
+        const btnFR = document.getElementById('btnSeatFR');
+        btnFL.textContent = `🔥 Driver Seat: ${labels[seatLevels[0]] || 'Off'}`;
+        btnFL.classList.toggle('active', seatLevels[0] > 0);
+        btnFR.textContent = `🔥 Pass Seat: ${labels[seatLevels[1]] || 'Off'}`;
+        btnFR.classList.toggle('active', seatLevels[1] > 0);
+
         document.getElementById('btnClimate').classList.toggle('active', climateActive);
         document.getElementById('btnDefrost').classList.toggle('active', defrostActive);
+        document.getElementById('btnSentry').classList.toggle('active', sentryActive);
       } catch (err) {
         dot.className = 'dot err';
         txt.textContent = `API ERROR (${err.message})`;
@@ -591,6 +849,30 @@
         timestamp_ms: Date.now(),
         value: { 'android.intent.extra.TEXT': 'Tesla Supercharger' }
       }, btn, 'Pack Heating!');
+    }
+
+    function cycleSeatHeater(seatId, btn) {
+      const nextLevel = (seatLevels[seatId] + 1) % 4;
+      seatLevels[seatId] = nextLevel;
+      const labels = ['Off', 'Low', 'Med', 'High'];
+      sendCommand('command/remote_seat_heater_request', { heater: seatId, level: nextLevel }, btn, `Set: ${labels[nextLevel]}`);
+    }
+
+    function toggleLock(btn) {
+      sendCommand(isLocked ? 'command/door_unlock' : 'command/door_lock', {}, btn, isLocked ? 'Unlocked' : 'Locked');
+    }
+
+    function toggleSentry(btn) {
+      sendCommand('command/set_sentry_mode', { on: !sentryActive }, btn, !sentryActive ? 'Sentry On' : 'Sentry Off');
+    }
+
+    function applyChargeLimit(btn) {
+      const pct = parseInt(document.getElementById('limitSlider').value, 10);
+      sendCommand('command/set_charge_limit', { percent: pct }, btn, `${pct}%`);
+    }
+
+    function openCarMap() {
+      window.open(`https://maps.google.com/?q=${carLat},${carLon}`, '_blank');
     }
 
     function runDemoTick() {
