@@ -14,6 +14,7 @@
       --blue: #3E6AE1;
       --green: #00E676;
       --amber: #FFB300;
+      --red: #FF5252;
       --text: #F5F7FA;
       --muted: #8E96AA;
     }
@@ -33,7 +34,6 @@
       gap: 16px;
       flex: 1;
     }
-    /* Dual-pane layout for unfolded Pixel Fold or Galaxy Tab */
     @media (min-width: 680px) {
       .grid { grid-template-columns: 1.1fr 1fr; }
     }
@@ -81,7 +81,7 @@
       position: absolute; left: 30%; top: 0; bottom: 0; width: 3px; background: #fff; z-index: 2;
     }
     .gauge-fill {
-      position: absolute; top: 0; bottom: 0; background: var(--blue); transition: all 0.2s ease;
+      position: absolute; top: 0; bottom: 0; background: var(--blue); transition: all 0.25s ease;
     }
     .nav-box {
       background: var(--bg); border-radius: 14px; padding: 14px;
@@ -109,14 +109,47 @@
     }
     button.active { background: var(--blue); border-color: var(--blue); }
     button:active { transform: scale(0.98); }
-    .top-bar { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
-    .sim-btn { height: 32px; padding: 0 12px; border-radius: 8px; font-size: 11px; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); gap: 8px; }
+    .top-actions { display: flex; gap: 8px; align-items: center; }
+    .pill-btn { height: 32px; padding: 0 12px; border-radius: 8px; font-size: 11px; }
+    .status-dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      background: var(--amber); margin-right: 6px;
+    }
+    .status-dot.live { background: var(--green); }
+    .status-dot.err { background: var(--red); }
+
+    /* Modal Styles */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8);
+      z-index: 50; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+      padding: 22px; width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .modal h2 { font-size: 18px; font-weight: 800; }
+    .modal p { font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 0.5px; }
+    .field input {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; color: var(--text); font-size: 14px; outline: none;
+    }
+    .field input:focus { border-color: var(--blue); }
   </style>
 </head>
 <body>
   <div class="top-bar">
-    <span>SAILOR • 2018 MODEL 3 LR RWD</span>
-    <button id="simToggle" class="sim-btn active" onclick="toggleSim()">LIVE DEMO: ON</button>
+    <div>
+      <span class="status-dot" id="connDot"></span>
+      <span id="connText">DEMO MODE • SAILOR</span>
+    </div>
+    <div class="top-actions">
+      <button id="modeBtn" class="pill-btn active" onclick="toggleMode()">DEMO</button>
+      <button class="pill-btn" onclick="openSettings()">⚙️ API</button>
+    </div>
   </div>
 
   <div class="grid">
@@ -124,14 +157,17 @@
     <div class="card">
       <div class="row">
         <div class="gears" id="gears">
-          <span>P</span><span>R</span><span>N</span><span class="active">D</span>
+          <span data-gear="P" class="active">P</span>
+          <span data-gear="R">R</span>
+          <span data-gear="N">N</span>
+          <span data-gear="D">D</span>
         </div>
-        <div class="badge" id="apBadge">EAP AUTOSTEER</div>
+        <div class="badge" id="apBadge">PARKED</div>
       </div>
 
       <div class="speed-wrap">
         <div>
-          <div class="speed" id="speedVal">72</div>
+          <div class="speed" id="speedVal">0</div>
           <div class="unit">MPH</div>
         </div>
         <div class="limit-sign">
@@ -143,21 +179,21 @@
       <div>
         <div class="row gauge-label">
           <span id="powerLabel">OUTPUT POWER</span>
-          <span id="powerVal" style="color: var(--text);">+24.5 kW</span>
+          <span id="powerVal" style="color: var(--text);">0.0 kW</span>
         </div>
         <div class="gauge-track">
           <div class="gauge-zero"></div>
-          <div class="gauge-fill" id="gaugeFill" style="left: 30%; width: 12%;"></div>
+          <div class="gauge-fill" id="gaugeFill" style="left: 30%; width: 0%;"></div>
         </div>
       </div>
 
       <div class="nav-box">
         <div>
-          <div class="nav-title">S Canal St, Chicago</div>
-          <div class="nav-sub" id="navSub">18.4 mi • ETA 5:42 AM</div>
+          <div class="nav-title" id="navDest">No Active Route</div>
+          <div class="nav-sub" id="navSub">Ready for drive</div>
         </div>
         <div style="text-align: right;">
-          <div style="font-size: 18px; font-weight: 800; color: var(--green);" id="arrivalSoc">54%</div>
+          <div style="font-size: 18px; font-weight: 800; color: var(--green);" id="arrivalSoc">--%</div>
           <div style="font-size: 10px; color: var(--muted);">AT ARRIVAL</div>
         </div>
       </div>
@@ -168,40 +204,60 @@
       <div class="card" style="padding: 18px;">
         <div class="row" style="align-items: baseline;">
           <div>
-            <span class="soc-big" id="socVal">68%</span>
-            <span class="range-sub" id="rangeVal">172 mi</span>
+            <span class="soc-big" id="socVal">--%</span>
+            <span class="range-sub" id="rangeVal">-- mi</span>
           </div>
-          <span style="font-size: 13px; color: var(--muted);">Limit 80%</span>
+          <span style="font-size: 13px; color: var(--muted);" id="limitSoc">Limit --%</span>
         </div>
-        <div class="soc-bar"><div class="soc-fill" id="socFill"></div></div>
+        <div class="soc-bar"><div class="soc-fill" id="socFill" style="width: 0%;"></div></div>
       </div>
 
       <div class="stats-grid">
         <div class="stat-tile">
-          <small>EFFICIENCY</small>
-          <strong id="whVal">264</strong>
-          <span>Wh/mi</span>
+          <small>CHARGING / RATE</small>
+          <strong id="chargeRate">Idle</strong>
+          <span id="chargeState">Unplugged</span>
         </div>
         <div class="stat-tile">
-          <small>PACK TEMP</small>
-          <strong id="packTemp">78°F</strong>
-          <span id="ptcStatus">PTC Active</span>
+          <small>BATTERY HEATER</small>
+          <strong id="heaterState">Off</strong>
+          <span id="packStatus">Nominal</span>
         </div>
         <div class="stat-tile">
           <small>CABIN / EXT</small>
-          <strong id="tempsVal">70° / 34°</strong>
-          <span id="hvacStatus">HVAC On</span>
+          <strong id="tempsVal">--° / --°</strong>
+          <span id="hvacStatus">HVAC Off</span>
         </div>
       </div>
 
       <div class="card" style="padding: 16px;">
-        <div class="gauge-label" style="margin-bottom: 0;">FLEET API CONTROLS</div>
+        <div class="gauge-label" style="margin-bottom: 0;">TESSIE FLEET COMMANDS</div>
         <div class="btn-grid">
-          <button id="btnClimate" class="active" onclick="toggleBtn('btnClimate', 'Climate On', 'Start Climate')">Climate On</button>
-          <button id="btnWarm" class="active" onclick="toggleBtn('btnWarm', 'Warming Pack', 'Warm Battery')">Warming Pack</button>
-          <button onclick="flashBtn(this, 'Frunk Opened')">Open Frunk</button>
-          <button onclick="flashBtn(this, 'Port Opened')">Charge Port</button>
+          <button id="btnClimate" onclick="handleClimate()">Start Climate</button>
+          <button id="btnDefrost" onclick="handleDefrost()">Max Defrost</button>
+          <button onclick="sendCommand('command/actuate_trunk', { which_trunk: 'front' }, this, 'Frunk Triggered')">Open Frunk</button>
+          <button onclick="sendCommand('command/charge_port_door_open', {}, this, 'Port Opened')">Charge Port</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <h2>Connect Sailor via Tessie</h2>
+      <p>Your token and VIN are stored locally on this device only and are never uploaded to GitHub. Find both in Tessie under <strong>Settings &gt; Developer</strong>.</p>
+      <div class="field">
+        <label>TESSIE ACCESS TOKEN</label>
+        <input type="password" id="inputToken" placeholder="Paste bearer token here..." />
+      </div>
+      <div class="field">
+        <label>MODEL 3 VIN</label>
+        <input type="text" id="inputVin" placeholder="5YJ3E1EA..." autocapitalize="characters" />
+      </div>
+      <div class="btn-grid">
+        <button onclick="closeSettings()">Cancel</button>
+        <button class="active" onclick="saveSettings()">Save &amp; Connect</button>
       </div>
     </div>
   </div>
@@ -210,52 +266,63 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js');
     }
-
-    // Keep screen awake if supported by browser
     if ('wakeLock' in navigator) {
       navigator.wakeLock.request('screen').catch(() => {});
     }
 
-    function toggleBtn(id, onText, offText) {
-      const btn = document.getElementById(id);
-      btn.classList.toggle('active');
-      btn.textContent = btn.classList.contains('active') ? onText : offText;
+    let apiToken = localStorage.getItem('tessie_token') || '';
+    let vehicleVin = localStorage.getItem('tessie_vin') || '';
+    let isLiveMode = Boolean(apiToken && vehicleVin);
+    let climateActive = false;
+    let defrostActive = false;
+    let pollTimer = null;
+
+    function openSettings() {
+      document.getElementById('inputToken').value = apiToken;
+      document.getElementById('inputVin').value = vehicleVin;
+      document.getElementById('settingsModal').classList.add('open');
     }
 
-    function flashBtn(btn, msg) {
-      const orig = btn.textContent;
-      btn.classList.add('active');
-      btn.textContent = msg;
-      setTimeout(() => {
-        btn.classList.remove('active');
-        btn.textContent = orig;
-      }, 1800);
+    function closeSettings() {
+      document.getElementById('settingsModal').classList.remove('open');
     }
 
-    // Live Demo Simulator
-    let simRunning = true;
-    let speed = 72;
-    function toggleSim() {
-      simRunning = !simRunning;
-      const b = document.getElementById('simToggle');
-      b.classList.toggle('active', simRunning);
-      b.textContent = simRunning ? 'LIVE DEMO: ON' : 'LIVE DEMO: OFF';
+    function saveSettings() {
+      apiToken = document.getElementById('inputToken').value.trim();
+      vehicleVin = document.getElementById('inputVin').value.trim().toUpperCase();
+      localStorage.setItem('tessie_token', apiToken);
+      localStorage.setItem('tessie_vin', vehicleVin);
+      closeSettings();
+      if (apiToken && vehicleVin) {
+        isLiveMode = true;
+        startLoop();
+      }
     }
 
-    setInterval(() => {
-      if (!simRunning) return;
-      speed = Math.max(58, Math.min(82, speed + Math.floor(Math.random() * 5) - 2));
-      document.getElementById('speedVal').textContent = speed;
+    function toggleMode() {
+      if (!apiToken || !vehicleVin) {
+        openSettings();
+        return;
+      }
+      isLiveMode = !isLiveMode;
+      startLoop();
+    }
 
-      // Simulate kW power & occasional regen
-      const kw = +(Math.sin(Date.now() / 3000) * 45 + 15).toFixed(1);
+    function setGear(gearChar) {
+      const g = gearChar || 'P';
+      document.querySelectorAll('#gears span').forEach(el => {
+        el.classList.toggle('active', el.dataset.gear === g);
+      });
+    }
+
+    function updatePowerGauge(kw) {
       const pVal = document.getElementById('powerVal');
       const pLbl = document.getElementById('powerLabel');
       const fill = document.getElementById('gaugeFill');
 
-      if (kw < 0) {
+      if (kw < -0.2) {
         pLbl.textContent = 'REGEN BRAKING';
-        pVal.textContent = `${kw} kW`;
+        pVal.textContent = `${kw.toFixed(1)} kW`;
         pVal.style.color = 'var(--green)';
         const w = Math.min(30, (Math.abs(kw) / 75) * 30);
         fill.style.left = `${30 - w}%`;
@@ -263,14 +330,166 @@
         fill.style.background = 'var(--green)';
       } else {
         pLbl.textContent = 'OUTPUT POWER';
-        pVal.textContent = `+${kw} kW`;
+        pVal.textContent = `+${Math.max(0, kw).toFixed(1)} kW`;
         pVal.style.color = 'var(--text)';
-        const w = Math.min(70, (kw / 180) * 70);
+        const w = Math.min(70, (Math.max(0, kw) / 180) * 70);
         fill.style.left = '30%';
         fill.style.width = `${w}%`;
         fill.style.background = kw > 110 ? 'var(--amber)' : 'var(--blue)';
       }
-    }, 800);
+    }
+
+    function cToF(c) {
+      return typeof c === 'number' ? Math.round((c * 9) / 5 + 32) : '--';
+    }
+
+    async function fetchTessieState() {
+      const dot = document.getElementById('connDot');
+      const txt = document.getElementById('connText');
+      try {
+        const res = await fetch(`https://api.tessie.com/${vehicleVin}/state?use_cache=true`, {
+          headers: { 'Authorization': `Bearer ${apiToken}` }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        dot.className = 'status-dot live';
+        txt.textContent = `${data.display_name || 'SAILOR'} • ${data.state?.toUpperCase() || 'LIVE'}`;
+
+        const drive = data.drive_state || {};
+        const charge = data.charge_state || {};
+        const climate = data.climate_state || {};
+
+        const speed = drive.speed || 0;
+        const shift = drive.shift_state || 'P';
+        setGear(shift);
+        document.getElementById('speedVal').textContent = speed;
+        document.getElementById('apBadge').textContent = shift === 'P' ? 'PARKED' : (speed > 0 ? 'IN DRIVE' : 'READY');
+
+        updatePowerGauge(typeof drive.power === 'number' ? drive.power : 0);
+
+        if (drive.active_route_destination) {
+          document.getElementById('navDest').textContent = drive.active_route_destination;
+          const miles = drive.active_route_miles_to_arrival ? drive.active_route_miles_to_arrival.toFixed(1) : '--';
+          const mins = drive.active_route_minutes_to_arrival ? Math.round(drive.active_route_minutes_to_arrival) : '--';
+          document.getElementById('navSub').textContent = `${miles} mi • ${mins} min left`;
+          document.getElementById('arrivalSoc').textContent = drive.active_route_energy_at_arrival ? `${drive.active_route_energy_at_arrival}%` : '--%';
+        } else {
+          document.getElementById('navDest').textContent = 'No Active Route';
+          document.getElementById('navSub').textContent = data.state === 'asleep' ? 'Car asleep (cached)' : 'Online & ready';
+          document.getElementById('arrivalSoc').textContent = '--%';
+        }
+
+        const soc = charge.battery_level ?? 0;
+        const range = charge.est_battery_range ? Math.round(charge.est_battery_range) : '--';
+        document.getElementById('socVal').textContent = `${soc}%`;
+        document.getElementById('rangeVal').textContent = `${range} mi`;
+        document.getElementById('limitSoc').textContent = `Limit ${charge.charge_limit_soc ?? '--'}%`;
+        document.getElementById('socFill').style.width = `${soc}%`;
+
+        document.getElementById('chargeRate').textContent = charge.charging_state === 'Charging' ? `${charge.charger_power || 0} kW` : (charge.charging_state || 'Idle');
+        document.getElementById('chargeState').textContent = charge.charging_state === 'Charging' ? `${charge.minutes_to_full_charge || 0} min left` : 'Unplugged';
+
+        document.getElementById('heaterState').textContent = charge.battery_heater_on ? 'Active' : 'Off';
+        document.getElementById('packStatus').textContent = charge.battery_heater_on ? 'PTC Warming' : 'Nominal';
+
+        document.getElementById('tempsVal').textContent = `${cToF(climate.inside_temp)}° / ${cToF(climate.outside_temp)}°`;
+        climateActive = Boolean(climate.is_climate_on);
+        defrostActive = Boolean(climate.defrost_mode);
+        document.getElementById('hvacStatus').textContent = climateActive ? 'HVAC On' : 'HVAC Off';
+
+        const btnClim = document.getElementById('btnClimate');
+        btnClim.classList.toggle('active', climateActive);
+        btnClim.textContent = climateActive ? 'Climate On' : 'Start Climate';
+
+        const btnDef = document.getElementById('btnDefrost');
+        btnDef.classList.toggle('active', defrostActive);
+        btnDef.textContent = defrostActive ? 'Defrost On' : 'Max Defrost';
+      } catch (err) {
+        dot.className = 'status-dot err';
+        txt.textContent = `API ERROR (${err.message})`;
+      }
+    }
+
+    async function sendCommand(endpoint, bodyObj, btnEl, feedbackText) {
+      if (!isLiveMode || !apiToken || !vehicleVin) {
+        openSettings();
+        return;
+      }
+      const origText = btnEl.textContent;
+      btnEl.textContent = 'Sending...';
+      try {
+        const res = await fetch(`https://api.tessie.com/${vehicleVin}/${endpoint}`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${apiToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(bodyObj)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        btnEl.classList.add('active');
+        btnEl.textContent = feedbackText;
+        setTimeout(() => {
+          btnEl.textContent = origText;
+          fetchTessieState();
+        }, 1800);
+      } catch (e) {
+        btnEl.textContent = 'Failed';
+        setTimeout(() => { btnEl.textContent = origText; }, 1800);
+      }
+    }
+
+    function handleClimate() {
+      const btn = document.getElementById('btnClimate');
+      const cmd = climateActive ? 'command/auto_conditioning_stop' : 'command/auto_conditioning_start';
+      sendCommand(cmd, {}, btn, climateActive ? 'Stopping...' : 'Starting...');
+    }
+
+    function handleDefrost() {
+      const btn = document.getElementById('btnDefrost');
+      sendCommand('command/set_preconditioning_max', { on: !defrostActive }, btn, !defrostActive ? 'Defrost On' : 'Defrost Off');
+    }
+
+    function runDemoTick() {
+      const speed = Math.floor(64 + Math.sin(Date.now() / 4000) * 8);
+      setGear('D');
+      document.getElementById('apBadge').textContent = 'EAP AUTOSTEER';
+      document.getElementById('speedVal').textContent = speed;
+      const kw = +(Math.sin(Date.now() / 3000) * 45 + 15).toFixed(1);
+      updatePowerGauge(kw);
+      document.getElementById('navDest').textContent = 'S Canal St, Chicago';
+      document.getElementById('navSub').textContent = '18.4 mi • ETA 5:42 AM';
+      document.getElementById('arrivalSoc').textContent = '54%';
+      document.getElementById('socVal').textContent = '68%';
+      document.getElementById('rangeVal').textContent = '172 mi';
+      document.getElementById('limitSoc').textContent = 'Limit 80%';
+      document.getElementById('socFill').style.width = '68%';
+      document.getElementById('tempsVal').textContent = '70° / 34°';
+    }
+
+    function startLoop() {
+      if (pollTimer) clearInterval(pollTimer);
+      const modeBtn = document.getElementById('modeBtn');
+      const dot = document.getElementById('connDot');
+      const txt = document.getElementById('connText');
+
+      if (isLiveMode) {
+        modeBtn.textContent = 'LIVE';
+        modeBtn.classList.add('active');
+        fetchTessieState();
+        pollTimer = setInterval(fetchTessieState, 3000);
+      } else {
+        modeBtn.textContent = 'DEMO';
+        modeBtn.classList.remove('active');
+        dot.className = 'status-dot';
+        txt.textContent = 'DEMO MODE • SAILOR';
+        runDemoTick();
+        pollTimer = setInterval(runDemoTick, 900);
+      }
+    }
+
+    startLoop();
   </script>
 </body>
 </html>
