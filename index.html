@@ -3,345 +3,504 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#090A0F" />
-  <title>Sailor Dash</title>
+  <meta name="theme-color" content="#05070C" />
+  <title>Sailor Cockpit</title>
   <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #090A0F;
-      --card: #131620;
-      --border: #232838;
-      --blue: #3E6AE1;
-      --green: #00E676;
-      --amber: #FFB300;
+      --bg: #05070C;
+      --panel: rgba(16, 21, 33, 0.78);
+      --panel-solid: #101521;
+      --border: rgba(255, 255, 255, 0.09);
+      --accent: #3B82F6;
+      --accent-glow: rgba(59, 130, 246, 0.45);
+      --fsd-cyan: #00E5FF;
+      --regen: #00E676;
+      --amber: #FFAB00;
       --red: #FF5252;
-      --text: #F5F7FA;
-      --muted: #8E96AA;
+      --text: #F8FAFC;
+      --muted: #7C88A0;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
     body {
-      background: var(--bg);
+      background: radial-gradient(circle at 50% 0%, #111A2E 0%, var(--bg) 68%);
       color: var(--text);
       min-height: 100vh;
-      padding: 16px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
+      overflow-x: hidden;
     }
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 16px;
-      flex: 1;
+    .font-tech { font-family: 'Rajdhani', sans-serif; }
+
+    /* Top Status Bar */
+    .top-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 6px 12px; background: var(--panel); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 14px; font-size: 11px;
     }
-    @media (min-width: 680px) {
-      .grid { grid-template-columns: 1.1fr 1fr; }
+    .status-group { display: flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: 0.6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+    .dot.live { background: var(--regen); box-shadow: 0 0 10px var(--regen); }
+    .dot.err { background: var(--red); box-shadow: 0 0 8px var(--red); }
+    .top-btns { display: flex; gap: 6px; }
+    .chip-btn {
+      background: rgba(255,255,255,0.05); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer;
     }
-    .card {
-      background: var(--card);
+    .chip-btn.active { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
+
+    /* Main Adaptive Cockpit Grid */
+    .cockpit {
+      display: grid; grid-template-columns: 1fr; gap: 14px; flex: 1;
+    }
+    @media (min-width: 700px) {
+      .cockpit { grid-template-columns: 1.15fr 1fr; }
+    }
+
+    .glass-card {
+      background: var(--panel);
+      backdrop-filter: blur(16px);
       border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 20px;
+      border-radius: 22px;
+      padding: 18px;
+      position: relative;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 16px;
     }
-    .row { display: flex; justify-content: space-between; align-items: center; }
-    .gears span {
-      font-size: 20px; font-weight: 700; margin-right: 12px;
-      color: rgba(142, 150, 170, 0.35);
+
+    /* Left Pane: FSD / Autopilot Visualizer + Speedometer */
+    .viz-header {
+      display: flex; justify-content: space-between; align-items: center; z-index: 5;
     }
-    .gears span.active { color: var(--text); font-weight: 900; }
-    .badge {
-      background: rgba(62, 106, 225, 0.25);
-      color: var(--text);
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.5px;
+    .gears { display: flex; gap: 12px; font-size: 18px; font-weight: 800; }
+    .gears span { color: rgba(124, 136, 160, 0.35); transition: 0.2s; }
+    .gears span.active { color: var(--text); text-shadow: 0 0 10px rgba(255,255,255,0.5); }
+
+    .ap-pill {
+      display: flex; align-items: center; gap: 6px;
+      padding: 5px 12px; border-radius: 999px; font-size: 11px; font-weight: 800;
+      letter-spacing: 0.8px; cursor: pointer; border: 1px solid rgba(0, 229, 255, 0.35);
+      background: rgba(0, 229, 255, 0.12); color: var(--fsd-cyan);
+      box-shadow: 0 0 16px rgba(0, 229, 255, 0.2);
     }
-    .speed-wrap { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; }
-    .speed { font-size: 92px; font-weight: 800; line-height: 1; }
-    .unit { font-size: 14px; font-weight: 700; color: var(--muted); letter-spacing: 2px; margin-top: 4px; }
-    .limit-sign {
-      background: #fff; color: #000; border: 3px solid #000;
-      border-radius: 10px; width: 66px; height: 82px;
+    .ap-pill.off {
+      border-color: var(--border); background: rgba(255,255,255,0.04);
+      color: var(--muted); box-shadow: none;
+    }
+    .steering-icon {
+      width: 14px; height: 14px; border: 2px solid currentColor; border-radius: 50%;
+      position: relative;
+    }
+    .steering-icon::after {
+      content: ''; position: absolute; top: 50%; left: 0; right: 0; height: 2px; background: currentColor;
+    }
+
+    /* Speed + Limit Overlay */
+    .speed-row {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      z-index: 5; margin-top: 8px;
+    }
+    .speed-num {
+      font-family: 'Rajdhani', sans-serif; font-size: 96px; font-weight: 700;
+      line-height: 0.88; letter-spacing: -2px;
+      background: linear-gradient(180deg, #FFFFFF 30%, #94A3B8 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .speed-unit { font-size: 12px; font-weight: 800; color: var(--muted); letter-spacing: 2.5px; margin-top: 4px; }
+    .limit-badge {
+      background: #F8FAFC; color: #090D16; border: 3px solid #090D16;
+      border-radius: 10px; width: 58px; height: 74px;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.5);
     }
-    .limit-sign small { font-size: 10px; font-weight: 800; }
-    .limit-sign strong { font-size: 28px; font-weight: 900; line-height: 1.1; }
-    .gauge-label { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 1px; margin-bottom: 6px; }
-    .gauge-track {
-      position: relative; width: 100%; height: 14px;
-      background: #1E2433; border-radius: 8px; overflow: hidden;
+    .limit-badge small { font-size: 9px; font-weight: 900; letter-spacing: 0.5px; }
+    .limit-badge strong { font-family: 'Rajdhani', sans-serif; font-size: 28px; font-weight: 700; line-height: 1; }
+
+    /* 3D Perspective FSD / Autopilot Road Canvas */
+    .road-stage {
+      position: relative; height: 190px; width: 100%; margin: 6px 0;
+      perspective: 260px; overflow: hidden; border-radius: 14px;
+      background: linear-gradient(180deg, rgba(5,7,12,0) 0%, rgba(15,23,42,0.65) 100%);
     }
-    .gauge-zero {
-      position: absolute; left: 30%; top: 0; bottom: 0; width: 3px; background: #fff; z-index: 2;
+    .road-plane {
+      position: absolute; inset: -20% 10% 0 10%;
+      transform: rotateX(58deg); transform-origin: bottom center;
+      border-left: 3px solid rgba(59, 130, 246, 0.5);
+      border-right: 3px solid rgba(59, 130, 246, 0.5);
+      background: linear-gradient(180deg, transparent 0%, rgba(59, 130, 246, 0.08) 100%);
     }
-    .gauge-fill {
-      position: absolute; top: 0; bottom: 0; background: var(--blue); transition: all 0.25s ease;
+    .road-plane.fsd-active {
+      border-left-color: var(--fsd-cyan);
+      border-right-color: var(--fsd-cyan);
+      box-shadow: inset 0 0 35px rgba(0, 229, 255, 0.18);
     }
-    .nav-box {
-      background: var(--bg); border-radius: 14px; padding: 14px;
+    .lane-dashes {
+      position: absolute; top: -100%; bottom: 0; left: 50%; width: 4px; margin-left: -2px;
+      background: repeating-linear-gradient(180deg, rgba(255,255,255,0.45) 0px, rgba(255,255,255,0.45) 28px, transparent 28px, transparent 64px);
+      animation: roadScroll 1.2s linear infinite;
+      animation-play-state: paused;
+    }
+    .fsd-path-glow {
+      position: absolute; bottom: 0; left: 26%; right: 26%; height: 85%;
+      background: linear-gradient(180deg, transparent 0%, rgba(0, 229, 255, 0.35) 100%);
+      clip-path: polygon(38% 0%, 62% 0%, 100% 100%, 0% 100%);
+      opacity: 0; transition: opacity 0.3s;
+    }
+    .road-plane.fsd-active .fsd-path-glow { opacity: 1; }
+
+    /* Top-Down Model 3 Vector Car */
+    .car-avatar {
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+      width: 64px; height: 112px; z-index: 4;
+      filter: drop-shadow(0 10px 14px rgba(0,0,0,0.85));
+    }
+    .headlight-beam {
+      position: absolute; bottom: 96px; left: 50%; transform: translateX(-50%);
+      width: 130px; height: 90px;
+      background: radial-gradient(ellipse at bottom, rgba(224, 242, 254, 0.28) 0%, transparent 72%);
+      clip-path: polygon(28% 100%, 72% 100%, 100% 0%, 0% 0%);
+      pointer-events: none; z-index: 3;
+    }
+
+    @keyframes roadScroll {
+      from { transform: translateY(0); }
+      to { transform: translateY(64px); }
+    }
+
+    /* Power / Regen Arc Bar */
+    .power-section { z-index: 5; }
+    .power-meta { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+    .power-track {
+      height: 10px; background: rgba(255,255,255,0.06); border-radius: 999px;
+      position: relative; overflow: hidden;
+    }
+    .power-zero { position: absolute; left: 30%; top: 0; bottom: 0; width: 2px; background: #fff; z-index: 2; }
+    .power-bar { position: absolute; top: 0; bottom: 0; left: 30%; width: 0%; background: var(--accent); transition: all 0.25s ease; }
+
+    /* Right Pane: Battery, Thermal & Locked Commands */
+    .right-col { display: flex; flex-direction: column; gap: 12px; }
+
+    .battery-hero {
       display: flex; justify-content: space-between; align-items: center;
     }
-    .nav-title { font-size: 15px; font-weight: 700; }
-    .nav-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .soc-big { font-size: 40px; font-weight: 800; }
-    .range-sub { font-size: 18px; color: var(--muted); margin-left: 8px; }
-    .soc-bar { width: 100%; height: 12px; background: var(--bg); border-radius: 6px; overflow: hidden; margin-top: 10px; }
-    .soc-fill { height: 100%; background: var(--green); width: 68%; transition: width 0.3s; }
-    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .stat-tile {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 16px; padding: 14px;
+    .soc-val { font-family: 'Rajdhani', sans-serif; font-size: 46px; font-weight: 700; line-height: 1; }
+    .range-val { font-size: 16px; font-weight: 600; color: var(--muted); margin-left: 6px; }
+    .batt-pill {
+      padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 700;
+      background: rgba(0, 230, 118, 0.14); color: var(--regen); border: 1px solid rgba(0, 230, 118, 0.3);
     }
-    .stat-tile small { font-size: 10px; font-weight: 700; color: var(--muted); display: block; margin-bottom: 6px; }
-    .stat-tile strong { font-size: 18px; font-weight: 800; display: block; }
-    .stat-tile span { font-size: 11px; color: var(--muted); }
-    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
-    button {
-      background: var(--bg); color: var(--text); border: 1px solid var(--border);
-      border-radius: 14px; height: 54px; font-size: 13px; font-weight: 700;
-      cursor: pointer; transition: 0.15s;
+    .soc-rail {
+      height: 10px; background: rgba(255,255,255,0.06); border-radius: 999px;
+      overflow: hidden; margin-top: 12px;
     }
-    button.active { background: var(--blue); border-color: var(--blue); }
-    button:active { transform: scale(0.98); }
-    .top-bar { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); gap: 8px; }
-    .top-actions { display: flex; gap: 8px; align-items: center; }
-    .pill-btn { height: 32px; padding: 0 12px; border-radius: 8px; font-size: 11px; }
-    .status-dot {
-      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
-      background: var(--amber); margin-right: 6px;
+    .soc-progress {
+      height: 100%; width: 0%; border-radius: 999px;
+      background: linear-gradient(90deg, #059669, var(--regen));
+      box-shadow: 0 0 12px rgba(0, 230, 118, 0.4); transition: width 0.4s ease;
     }
-    .status-dot.live { background: var(--green); }
-    .status-dot.err { background: var(--red); }
 
-    /* Modal Styles */
-    .modal-backdrop {
-      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8);
-      z-index: 50; align-items: center; justify-content: center; padding: 16px;
+    /* 3-Tile Telemetry Strip */
+    .telemetry-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .tele-box {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      padding: 12px; display: flex; flex-direction: column; gap: 4px;
     }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      background: var(--card); border: 1px solid var(--border); border-radius: 20px;
-      padding: 22px; width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 14px;
+    .tele-box small { font-size: 10px; font-weight: 700; color: var(--muted); letter-spacing: 0.5px; }
+    .tele-box strong { font-family: 'Rajdhani', sans-serif; font-size: 20px; font-weight: 700; }
+    .tele-box span { font-size: 11px; color: var(--muted); }
+    .heating-glow { border-color: rgba(255, 171, 0, 0.5); box-shadow: inset 0 0 16px rgba(255, 171, 0, 0.12); }
+
+    /* Command Deck */
+    .cmd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .cmd-btn {
+      background: rgba(255,255,255,0.04); color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; height: 48px; font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: 0.15s; display: flex; align-items: center; justify-content: center; gap: 6px;
     }
-    .modal h2 { font-size: 18px; font-weight: 800; }
-    .modal p { font-size: 12px; color: var(--muted); line-height: 1.4; }
-    .field { display: flex; flex-direction: column; gap: 6px; }
-    .field label { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 0.5px; }
-    .field input {
-      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
-      padding: 12px; color: var(--text); font-size: 14px; outline: none;
+    .cmd-btn.active {
+      background: rgba(59, 130, 246, 0.22); border-color: var(--accent);
+      color: #93C5FD; box-shadow: 0 0 14px rgba(59, 130, 246, 0.25);
     }
-    .field input:focus { border-color: var(--blue); }
+    .cmd-btn.warn.active {
+      background: rgba(255, 171, 0, 0.2); border-color: var(--amber); color: #FDE68A;
+    }
+    .cmd-btn:active { transform: scale(0.97); }
+
+    /* Nav Footer */
+    .nav-strip {
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(0,0,0,0.35); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px 14px; z-index: 5;
+    }
+
+    /* Modal */
+    .modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(3, 5, 10, 0.85);
+      backdrop-filter: blur(8px); z-index: 50; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-box {
+      background: var(--panel-solid); border: 1px solid var(--border); border-radius: 20px;
+      padding: 20px; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .modal-box input {
+      width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; color: var(--text); font-size: 13px; margin-top: 4px;
+    }
   </style>
 </head>
 <body>
   <div class="top-bar">
-    <div>
-      <span class="status-dot" id="connDot"></span>
-      <span id="connText">DEMO MODE • SAILOR</span>
+    <div class="status-group">
+      <span class="dot" id="connDot"></span>
+      <span id="connText">DEMO • SAILOR LR RWD</span>
     </div>
-    <div class="top-actions">
-      <button id="modeBtn" class="pill-btn active" onclick="toggleMode()">DEMO</button>
-      <button class="pill-btn" onclick="openSettings()">⚙️ API</button>
+    <div class="top-btns">
+      <button id="modeBtn" class="chip-btn active" onclick="toggleMode()">DEMO</button>
+      <button class="chip-btn" onclick="openSettings()">⚙️ API</button>
     </div>
   </div>
 
-  <div class="grid">
-    <!-- Left Pane -->
-    <div class="card">
-      <div class="row">
+  <div class="cockpit">
+    <!-- LEFT PANE: FSD / AUTOPILOT COCKPIT -->
+    <div class="glass-card">
+      <div class="viz-header">
         <div class="gears" id="gears">
           <span data-gear="P" class="active">P</span>
           <span data-gear="R">R</span>
           <span data-gear="N">N</span>
           <span data-gear="D">D</span>
         </div>
-        <div class="badge" id="apBadge">PARKED</div>
+        <div class="ap-pill" id="apPill" onclick="cycleApVisual()">
+          <span class="steering-icon"></span>
+          <span id="apText">FSD v14 LITE</span>
+        </div>
       </div>
 
-      <div class="speed-wrap">
+      <div class="speed-row">
         <div>
-          <div class="speed" id="speedVal">0</div>
-          <div class="unit">MPH</div>
+          <div class="speed-num" id="speedVal">72</div>
+          <div class="speed-unit">MPH</div>
         </div>
-        <div class="limit-sign">
+        <div class="limit-badge">
           <small>LIMIT</small>
           <strong id="limitVal">65</strong>
         </div>
       </div>
 
-      <div>
-        <div class="row gauge-label">
-          <span id="powerLabel">OUTPUT POWER</span>
-          <span id="powerVal" style="color: var(--text);">0.0 kW</span>
+      <!-- Perspective Road & Midnight Silver Model 3 Graphic -->
+      <div class="road-stage">
+        <div class="road-plane fsd-active" id="roadPlane">
+          <div class="fsd-path-glow"></div>
+          <div class="lane-dashes" id="laneDashes"></div>
         </div>
-        <div class="gauge-track">
-          <div class="gauge-zero"></div>
-          <div class="gauge-fill" id="gaugeFill" style="left: 30%; width: 0%;"></div>
+        <div class="headlight-beam" id="headlightBeam"></div>
+        <!-- Custom Top-Down Midnight Silver Model 3 SVG -->
+        <svg class="car-avatar" viewBox="0 0 100 180" fill="none">
+          <!-- Body Shell (Midnight Silver Metallic) -->
+          <rect x="16" y="10" width="68" height="160" rx="24" fill="url(#bodyGrad)" stroke="#94A3B8" stroke-width="2"/>
+          <!-- Windshield & Glass Roof -->
+          <path d="M24 46 C24 34, 76 34, 76 46 L72 136 C72 146, 28 146, 28 136 Z" fill="#090D16" stroke="#334155" stroke-width="1.5"/>
+          <!-- Roof Crossbar -->
+          <line x1="25" y1="84" x2="75" y2="84" stroke="#475569" stroke-width="3"/>
+          <!-- Side Mirrors -->
+          <path d="M16 56 L6 60 L6 66 L16 64 Z" fill="#64748B"/>
+          <path d="M84 56 L94 60 L94 66 L84 64 Z" fill="#64748B"/>
+          <!-- Matrix Headlights -->
+          <path d="M22 15 Q30 11 38 14" stroke="#E0F2FE" stroke-width="3" stroke-linecap="round"/>
+          <path d="M62 14 Q70 11 78 15" stroke="#E0F2FE" stroke-width="3" stroke-linecap="round"/>
+          <!-- Taillights -->
+          <path d="M23 165 Q32 168 40 165" stroke="#EF4444" stroke-width="3" stroke-linecap="round"/>
+          <path d="M60 165 Q68 168 77 165" stroke="#EF4444" stroke-width="3" stroke-linecap="round"/>
+          <defs>
+            <linearGradient id="bodyGrad" x1="16" y1="10" x2="84" y2="170" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#64748B"/>
+              <stop offset="0.5" stop-color="#334155"/>
+              <stop offset="1" stop-color="#1E293B"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+
+      <div class="power-section">
+        <div class="power-meta">
+          <span id="powerLabel">OUTPUT POWER</span>
+          <span id="powerVal" class="font-tech" style="font-size: 14px; color: var(--text);">+22.4 kW</span>
+        </div>
+        <div class="power-track">
+          <div class="power-zero"></div>
+          <div class="power-bar" id="powerBar"></div>
         </div>
       </div>
 
-      <div class="nav-box">
+      <div class="nav-strip" style="margin-top: 12px;">
         <div>
-          <div class="nav-title" id="navDest">No Active Route</div>
-          <div class="nav-sub" id="navSub">Ready for drive</div>
+          <div style="font-size: 13px; font-weight: 700;" id="navDest">S Canal St, Chicago</div>
+          <div style="font-size: 11px; color: var(--muted);" id="navSub">18.4 mi • ETA 5:42 AM</div>
         </div>
         <div style="text-align: right;">
-          <div style="font-size: 18px; font-weight: 800; color: var(--green);" id="arrivalSoc">--%</div>
-          <div style="font-size: 10px; color: var(--muted);">AT ARRIVAL</div>
+          <div class="font-tech" style="font-size: 20px; font-weight: 700; color: var(--regen);" id="arrivalSoc">54%</div>
+          <div style="font-size: 9px; font-weight: 700; color: var(--muted);">ARRIVAL</div>
         </div>
       </div>
     </div>
 
-    <!-- Right Pane -->
-    <div style="display: flex; flex-direction: column; gap: 14px; justify-content: space-between;">
-      <div class="card" style="padding: 18px;">
-        <div class="row" style="align-items: baseline;">
+    <!-- RIGHT PANE: BATTERY THERMAL & FLEET COMMANDS -->
+    <div class="right-col">
+      <div class="glass-card" style="padding: 16px;">
+        <div class="battery-hero">
           <div>
-            <span class="soc-big" id="socVal">--%</span>
-            <span class="range-sub" id="rangeVal">-- mi</span>
+            <span class="soc-val" id="socVal">78%</span>
+            <span class="range-val" id="rangeVal">202 mi</span>
           </div>
-          <span style="font-size: 13px; color: var(--muted);" id="limitSoc">Limit --%</span>
+          <div class="batt-pill" id="limitPill">LIMIT 80%</div>
         </div>
-        <div class="soc-bar"><div class="soc-fill" id="socFill" style="width: 0%;"></div></div>
+        <div class="soc-rail"><div class="soc-progress" id="socFill" style="width: 78%;"></div></div>
       </div>
 
-      <div class="stats-grid">
-        <div class="stat-tile">
-          <small>CHARGING / RATE</small>
+      <div class="telemetry-strip">
+        <div class="tele-box" id="thermalBox">
+          <small>PACK / PTC</small>
+          <strong id="heaterState">Nominal</strong>
+          <span id="packNote">Ready</span>
+        </div>
+        <div class="tele-box">
+          <small>CABIN / EXT</small>
+          <strong id="tempsVal">70° / 34°</strong>
+          <span id="hvacStatus">HVAC Off</span>
+        </div>
+        <div class="tele-box">
+          <small>CHARGING</small>
           <strong id="chargeRate">Idle</strong>
           <span id="chargeState">Unplugged</span>
         </div>
-        <div class="stat-tile">
-          <small>BATTERY HEATER</small>
-          <strong id="heaterState">Off</strong>
-          <span id="packStatus">Nominal</span>
-        </div>
-        <div class="stat-tile">
-          <small>CABIN / EXT</small>
-          <strong id="tempsVal">--° / --°</strong>
-          <span id="hvacStatus">HVAC Off</span>
-        </div>
       </div>
 
-      <div class="card" style="padding: 16px;">
-        <div class="gauge-label" style="margin-bottom: 0;">TESSIE FLEET COMMANDS</div>
-        <div class="btn-grid">
-          <button id="btnClimate" onclick="handleClimate()">Start Climate</button>
-          <button id="btnDefrost" onclick="handleDefrost()">Max Defrost</button>
-          <button onclick="sendCommand('command/actuate_trunk', { which_trunk: 'front' }, this, 'Frunk Triggered')">Open Frunk</button>
-          <button onclick="sendCommand('command/charge_port_door_open', {}, this, 'Port Opened')">Charge Port</button>
+      <div class="glass-card" style="padding: 16px; flex: 1;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: 0.8px;">PRECONDITION &amp; FLEET COMMANDS</span>
+          <span style="font-size: 10px; color: var(--fsd-cyan); font-weight: 700;">UNLOCKED</span>
+        </div>
+        <div class="cmd-grid">
+          <button class="cmd-btn" id="btnClimate" onclick="handleClimate()">❄️ Cabin Climate</button>
+          <button class="cmd-btn warn" id="btnDefrost" onclick="handleDefrost()">🔥 Max Defrost / Warm</button>
+          <button class="cmd-btn warn" onclick="triggerPackPrecondition(this)">⚡ Force Pack Heat</button>
+          <button class="cmd-btn" onclick="sendCommand('command/window_control', { command: 'vent', lat: 0, lon: 0 }, this, 'Vented')">🪟 Vent Windows</button>
+          <button class="cmd-btn" onclick="sendCommand('command/actuate_trunk', { which_trunk: 'front' }, this, 'Frunk Open')">🚗 Open Frunk</button>
+          <button class="cmd-btn" onclick="sendCommand('command/charge_port_door_open', {}, this, 'Port Open')">🔌 Charge Port</button>
+          <button class="cmd-btn" onclick="sendCommand('command/flash_lights', {}, this, 'Flashed')">💡 Flash Matrix</button>
+          <button class="cmd-btn" onclick="sendCommand('command/remote_boombox', { sound: 0 }, this, 'Boombox!')">🔊 Boombox</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- Settings Modal -->
-  <div class="modal-backdrop" id="settingsModal">
-    <div class="modal">
-      <h2>Connect Sailor via Tessie</h2>
-      <p>Your token and VIN are stored locally on this device only and are never uploaded to GitHub. Find both in Tessie under <strong>Settings &gt; Developer</strong>.</p>
-      <div class="field">
-        <label>TESSIE ACCESS TOKEN</label>
-        <input type="password" id="inputToken" placeholder="Paste bearer token here..." />
+  <div class="modal-bg" id="settingsModal">
+    <div class="modal-box">
+      <h3 style="font-size: 17px; font-weight: 800;">Connect Sailor via Tessie</h3>
+      <p style="font-size: 12px; color: var(--muted); line-height: 1.4;">Stored locally on this device only. Copy both from Tessie under <strong>Settings &gt; Developer</strong>.</p>
+      <div>
+        <label style="font-size: 10px; font-weight: 700; color: var(--muted);">TESSIE ACCESS TOKEN</label>
+        <input type="password" id="inputToken" placeholder="Paste bearer token..." />
       </div>
-      <div class="field">
-        <label>MODEL 3 VIN</label>
+      <div>
+        <label style="font-size: 10px; font-weight: 700; color: var(--muted);">MODEL 3 VIN</label>
         <input type="text" id="inputVin" placeholder="5YJ3E1EA..." autocapitalize="characters" />
       </div>
-      <div class="btn-grid">
-        <button onclick="closeSettings()">Cancel</button>
-        <button class="active" onclick="saveSettings()">Save &amp; Connect</button>
+      <div class="cmd-grid">
+        <button class="cmd-btn" onclick="closeSettings()">Cancel</button>
+        <button class="cmd-btn active" onclick="saveSettings()">Save &amp; Connect</button>
       </div>
     </div>
   </div>
 
   <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js');
-    }
-    if ('wakeLock' in navigator) {
-      navigator.wakeLock.request('screen').catch(() => {});
-    }
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+    if ('wakeLock' in navigator) navigator.wakeLock.request('screen').catch(() => {});
 
     let apiToken = localStorage.getItem('tessie_token') || '';
     let vehicleVin = localStorage.getItem('tessie_vin') || '';
     let isLiveMode = Boolean(apiToken && vehicleVin);
     let climateActive = false;
     let defrostActive = false;
+    let apModes = ['FSD v14 LITE', 'EAP AUTOSTEER', 'MANUAL'];
+    let apIndex = 0;
     let pollTimer = null;
+
+    function cycleApVisual() {
+      apIndex = (apIndex + 1) % apModes.length;
+      const mode = apModes[apIndex];
+      const pill = document.getElementById('apPill');
+      const plane = document.getElementById('roadPlane');
+      document.getElementById('apText').textContent = mode;
+      pill.classList.toggle('off', mode === 'MANUAL');
+      plane.classList.toggle('fsd-active', mode !== 'MANUAL');
+    }
 
     function openSettings() {
       document.getElementById('inputToken').value = apiToken;
       document.getElementById('inputVin').value = vehicleVin;
       document.getElementById('settingsModal').classList.add('open');
     }
-
-    function closeSettings() {
-      document.getElementById('settingsModal').classList.remove('open');
-    }
-
+    function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
     function saveSettings() {
       apiToken = document.getElementById('inputToken').value.trim();
       vehicleVin = document.getElementById('inputVin').value.trim().toUpperCase();
       localStorage.setItem('tessie_token', apiToken);
       localStorage.setItem('tessie_vin', vehicleVin);
       closeSettings();
-      if (apiToken && vehicleVin) {
-        isLiveMode = true;
-        startLoop();
-      }
+      if (apiToken && vehicleVin) { isLiveMode = true; startLoop(); }
     }
 
     function toggleMode() {
-      if (!apiToken || !vehicleVin) {
-        openSettings();
-        return;
-      }
+      if (!apiToken || !vehicleVin) { openSettings(); return; }
       isLiveMode = !isLiveMode;
       startLoop();
     }
 
-    function setGear(gearChar) {
-      const g = gearChar || 'P';
-      document.querySelectorAll('#gears span').forEach(el => {
-        el.classList.toggle('active', el.dataset.gear === g);
-      });
+    function updateRoadAnimation(speed) {
+      const dashes = document.getElementById('laneDashes');
+      if (speed > 1) {
+        dashes.style.animationPlayState = 'running';
+        const dur = Math.max(0.25, 45 / speed);
+        dashes.style.animationDuration = `${dur.toFixed(2)}s`;
+      } else {
+        dashes.style.animationPlayState = 'paused';
+      }
     }
 
     function updatePowerGauge(kw) {
       const pVal = document.getElementById('powerVal');
       const pLbl = document.getElementById('powerLabel');
-      const fill = document.getElementById('gaugeFill');
-
+      const bar = document.getElementById('powerBar');
       if (kw < -0.2) {
         pLbl.textContent = 'REGEN BRAKING';
         pVal.textContent = `${kw.toFixed(1)} kW`;
-        pVal.style.color = 'var(--green)';
+        pVal.style.color = 'var(--regen)';
         const w = Math.min(30, (Math.abs(kw) / 75) * 30);
-        fill.style.left = `${30 - w}%`;
-        fill.style.width = `${w}%`;
-        fill.style.background = 'var(--green)';
+        bar.style.left = `${30 - w}%`;
+        bar.style.width = `${w}%`;
+        bar.style.background = 'var(--regen)';
       } else {
         pLbl.textContent = 'OUTPUT POWER';
         pVal.textContent = `+${Math.max(0, kw).toFixed(1)} kW`;
         pVal.style.color = 'var(--text)';
         const w = Math.min(70, (Math.max(0, kw) / 180) * 70);
-        fill.style.left = '30%';
-        fill.style.width = `${w}%`;
-        fill.style.background = kw > 110 ? 'var(--amber)' : 'var(--blue)';
+        bar.style.left = '30%';
+        bar.style.width = `${w}%`;
+        bar.style.background = kw > 110 ? 'var(--amber)' : 'var(--accent)';
       }
     }
 
-    function cToF(c) {
-      return typeof c === 'number' ? Math.round((c * 9) / 5 + 32) : '--';
-    }
+    function cToF(c) { return typeof c === 'number' ? Math.round((c * 9) / 5 + 32) : '--'; }
 
     async function fetchTessieState() {
       const dot = document.getElementById('connDot');
@@ -353,8 +512,8 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
 
-        dot.className = 'status-dot live';
-        txt.textContent = `${data.display_name || 'SAILOR'} • ${data.state?.toUpperCase() || 'LIVE'}`;
+        dot.className = 'dot live';
+        txt.textContent = `${(data.display_name || 'SAILOR').toUpperCase()} • ${data.state?.toUpperCase() || 'LIVE'}`;
 
         const drive = data.drive_state || {};
         const charge = data.charge_state || {};
@@ -362,17 +521,16 @@
 
         const speed = drive.speed || 0;
         const shift = drive.shift_state || 'P';
-        setGear(shift);
+        document.querySelectorAll('#gears span').forEach(el => el.classList.toggle('active', el.dataset.gear === shift));
         document.getElementById('speedVal').textContent = speed;
-        document.getElementById('apBadge').textContent = shift === 'P' ? 'PARKED' : (speed > 0 ? 'IN DRIVE' : 'READY');
-
+        updateRoadAnimation(speed);
         updatePowerGauge(typeof drive.power === 'number' ? drive.power : 0);
 
         if (drive.active_route_destination) {
           document.getElementById('navDest').textContent = drive.active_route_destination;
-          const miles = drive.active_route_miles_to_arrival ? drive.active_route_miles_to_arrival.toFixed(1) : '--';
-          const mins = drive.active_route_minutes_to_arrival ? Math.round(drive.active_route_minutes_to_arrival) : '--';
-          document.getElementById('navSub').textContent = `${miles} mi • ${mins} min left`;
+          const mi = drive.active_route_miles_to_arrival ? drive.active_route_miles_to_arrival.toFixed(1) : '--';
+          const min = drive.active_route_minutes_to_arrival ? Math.round(drive.active_route_minutes_to_arrival) : '--';
+          document.getElementById('navSub').textContent = `${mi} mi • ${min} min left`;
           document.getElementById('arrivalSoc').textContent = drive.active_route_energy_at_arrival ? `${drive.active_route_energy_at_arrival}%` : '--%';
         } else {
           document.getElementById('navDest').textContent = 'No Active Route';
@@ -381,99 +539,82 @@
         }
 
         const soc = charge.battery_level ?? 0;
-        const range = charge.est_battery_range ? Math.round(charge.est_battery_range) : '--';
         document.getElementById('socVal').textContent = `${soc}%`;
-        document.getElementById('rangeVal').textContent = `${range} mi`;
-        document.getElementById('limitSoc').textContent = `Limit ${charge.charge_limit_soc ?? '--'}%`;
+        document.getElementById('rangeVal').textContent = `${charge.est_battery_range ? Math.round(charge.est_battery_range) : '--'} mi`;
+        document.getElementById('limitPill').textContent = `LIMIT ${charge.charge_limit_soc ?? '--'}%`;
         document.getElementById('socFill').style.width = `${soc}%`;
 
-        document.getElementById('chargeRate').textContent = charge.charging_state === 'Charging' ? `${charge.charger_power || 0} kW` : (charge.charging_state || 'Idle');
-        document.getElementById('chargeState').textContent = charge.charging_state === 'Charging' ? `${charge.minutes_to_full_charge || 0} min left` : 'Unplugged';
-
-        document.getElementById('heaterState').textContent = charge.battery_heater_on ? 'Active' : 'Off';
-        document.getElementById('packStatus').textContent = charge.battery_heater_on ? 'PTC Warming' : 'Nominal';
+        const heaterOn = Boolean(charge.battery_heater_on);
+        document.getElementById('heaterState').textContent = heaterOn ? 'Heating' : 'Nominal';
+        document.getElementById('packNote').textContent = heaterOn ? 'PTC Active' : 'Standby';
+        document.getElementById('thermalBox').classList.toggle('heating-glow', heaterOn);
 
         document.getElementById('tempsVal').textContent = `${cToF(climate.inside_temp)}° / ${cToF(climate.outside_temp)}°`;
         climateActive = Boolean(climate.is_climate_on);
         defrostActive = Boolean(climate.defrost_mode);
         document.getElementById('hvacStatus').textContent = climateActive ? 'HVAC On' : 'HVAC Off';
 
-        const btnClim = document.getElementById('btnClimate');
-        btnClim.classList.toggle('active', climateActive);
-        btnClim.textContent = climateActive ? 'Climate On' : 'Start Climate';
+        document.getElementById('chargeRate').textContent = charge.charging_state === 'Charging' ? `${charge.charger_power || 0} kW` : (charge.charging_state || 'Idle');
+        document.getElementById('chargeState').textContent = charge.charging_state === 'Charging' ? `${charge.minutes_to_full_charge || 0}m left` : 'Unplugged';
 
-        const btnDef = document.getElementById('btnDefrost');
-        btnDef.classList.toggle('active', defrostActive);
-        btnDef.textContent = defrostActive ? 'Defrost On' : 'Max Defrost';
+        document.getElementById('btnClimate').classList.toggle('active', climateActive);
+        document.getElementById('btnDefrost').classList.toggle('active', defrostActive);
       } catch (err) {
-        dot.className = 'status-dot err';
+        dot.className = 'dot err';
         txt.textContent = `API ERROR (${err.message})`;
       }
     }
 
     async function sendCommand(endpoint, bodyObj, btnEl, feedbackText) {
-      if (!isLiveMode || !apiToken || !vehicleVin) {
-        openSettings();
-        return;
-      }
-      const origText = btnEl.textContent;
+      if (!isLiveMode || !apiToken || !vehicleVin) { openSettings(); return; }
+      const orig = btnEl.textContent;
       btnEl.textContent = 'Sending...';
       try {
         const res = await fetch(`https://api.tessie.com/${vehicleVin}/${endpoint}`, {
           method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${apiToken}`,
-            'Content-Type': 'application/json'
-          },
+          headers: { 'Authorization': `Bearer ${apiToken}`, 'Content-Type': 'application/json' },
           body: JSON.stringify(bodyObj)
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        btnEl.classList.add('active');
         btnEl.textContent = feedbackText;
-        setTimeout(() => {
-          btnEl.textContent = origText;
-          fetchTessieState();
-        }, 1800);
+        setTimeout(() => { btnEl.textContent = orig; fetchTessieState(); }, 1800);
       } catch (e) {
         btnEl.textContent = 'Failed';
-        setTimeout(() => { btnEl.textContent = origText; }, 1800);
+        setTimeout(() => { btnEl.textContent = orig; }, 1800);
       }
     }
 
     function handleClimate() {
       const btn = document.getElementById('btnClimate');
-      const cmd = climateActive ? 'command/auto_conditioning_stop' : 'command/auto_conditioning_start';
-      sendCommand(cmd, {}, btn, climateActive ? 'Stopping...' : 'Starting...');
+      sendCommand(climateActive ? 'command/auto_conditioning_stop' : 'command/auto_conditioning_start', {}, btn, climateActive ? 'Stopping...' : 'Starting...');
     }
 
     function handleDefrost() {
       const btn = document.getElementById('btnDefrost');
-      sendCommand('command/set_preconditioning_max', { on: !defrostActive }, btn, !defrostActive ? 'Defrost On' : 'Defrost Off');
+      sendCommand('command/set_preconditioning_max', { on: !defrostActive }, btn, !defrostActive ? 'Defrosting' : 'Off');
+    }
+
+    // Routes to nearest Supercharger in background to force battery pack heating on older firmware
+    function triggerPackPrecondition(btn) {
+      sendCommand('command/navigation_request', {
+        type: 'share_ext_content_raw',
+        locale: 'en-US',
+        timestamp_ms: Date.now(),
+        value: { 'android.intent.extra.TEXT': 'Tesla Supercharger' }
+      }, btn, 'Pack Heating!');
     }
 
     function runDemoTick() {
-      const speed = Math.floor(64 + Math.sin(Date.now() / 4000) * 8);
-      setGear('D');
-      document.getElementById('apBadge').textContent = 'EAP AUTOSTEER';
+      const speed = Math.floor(68 + Math.sin(Date.now() / 4000) * 7);
+      document.querySelectorAll('#gears span').forEach(el => el.classList.toggle('active', el.dataset.gear === 'D'));
       document.getElementById('speedVal').textContent = speed;
-      const kw = +(Math.sin(Date.now() / 3000) * 45 + 15).toFixed(1);
-      updatePowerGauge(kw);
-      document.getElementById('navDest').textContent = 'S Canal St, Chicago';
-      document.getElementById('navSub').textContent = '18.4 mi • ETA 5:42 AM';
-      document.getElementById('arrivalSoc').textContent = '54%';
-      document.getElementById('socVal').textContent = '68%';
-      document.getElementById('rangeVal').textContent = '172 mi';
-      document.getElementById('limitSoc').textContent = 'Limit 80%';
-      document.getElementById('socFill').style.width = '68%';
-      document.getElementById('tempsVal').textContent = '70° / 34°';
+      updateRoadAnimation(speed);
+      updatePowerGauge(+(Math.sin(Date.now() / 3000) * 45 + 15).toFixed(1));
     }
 
     function startLoop() {
       if (pollTimer) clearInterval(pollTimer);
       const modeBtn = document.getElementById('modeBtn');
-      const dot = document.getElementById('connDot');
-      const txt = document.getElementById('connText');
-
       if (isLiveMode) {
         modeBtn.textContent = 'LIVE';
         modeBtn.classList.add('active');
@@ -482,8 +623,8 @@
       } else {
         modeBtn.textContent = 'DEMO';
         modeBtn.classList.remove('active');
-        dot.className = 'status-dot';
-        txt.textContent = 'DEMO MODE • SAILOR';
+        document.getElementById('connDot').className = 'dot';
+        document.getElementById('connText').textContent = 'DEMO • SAILOR LR RWD';
         runDemoTick();
         pollTimer = setInterval(runDemoTick, 900);
       }
